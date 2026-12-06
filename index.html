@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Season Shift Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <img src="icon.svg" alt="App Icon" class="header-logo" />
+        <div>
+          <h1>Season Shift Tracker</h1>
+          <span class="subtitle" id="rosterStatusBadge">Loading roster...</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="version-pill" id="appVersionBadge">v1.0.0</span>
+      </div>
+    </header>
+
+    <!-- Main Tab Views -->
+    <main class="app-content">
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <!-- Key Finish Dates Card -->
+        <div class="card hero-card">
+          <div class="hero-grid">
+            <div class="hero-box primary-finish">
+              <span class="label">Finish Date (With Annual Leave)</span>
+              <div class="big-date" id="finishWithLeaveDate">--</div>
+              <div class="sub-detail" id="finishWithLeaveDetail">-- shifts remaining</div>
+            </div>
+            <div class="hero-box secondary-finish">
+              <span class="label">Finish Date (Working All Hours)</span>
+              <div class="big-date" id="finishNoLeaveDate">--</div>
+              <div class="sub-detail" id="finishNoLeaveDetail">-- shifts remaining</div>
+            </div>
+          </div>
+          <div class="auto-sync-banner" id="autoSyncBanner">
+            Checked up to today
+          </div>
+        </div>
+
+        <!-- Hours Summary Grid -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Completed Hours</span>
+            <div class="stat-value text-emerald" id="statCompleted">906.60</div>
+            <span class="stat-sub" id="statCompletedPct">39.0% of 2,325</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Remaining Hours</span>
+            <div class="stat-value text-sky" id="statRemaining">1,418.40</div>
+            <span class="stat-sub" id="statRemainingShifts">115.3 shifts</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Annual Leave</span>
+            <div class="stat-value text-amber" id="statLeave">319.00</div>
+            <span class="stat-sub" id="statLeaveShifts">25.9 shifts</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Net Work Hours</span>
+            <div class="stat-value text-purple" id="statNetWork">1,099.40</div>
+            <span class="stat-sub" id="statNetShifts">89.4 shifts</span>
+          </div>
+        </div>
+
+        <!-- Progress Chart Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Annualised Hours Completion (2,325 hrs)</h2>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="hoursChart"></canvas>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar-track">
+              <div class="progress-fill-completed" id="barCompleted" style="width: 39%"></div>
+              <div class="progress-fill-leave" id="barLeave" style="width: 13.7%"></div>
+            </div>
+            <div class="progress-legend">
+              <span><i class="dot dot-emerald"></i> Completed</span>
+              <span><i class="dot dot-amber"></i> Annual Leave</span>
+              <span><i class="dot dot-slate"></i> Net Remaining</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Log Extra / Adjustment Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Log Extra Hours / Shift Adjustment</h2>
+          </div>
+          <form id="quickLogForm" class="quick-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="logDate">Date</label>
+                <input type="date" id="logDate" required />
+              </div>
+              <div class="form-group">
+                <label for="logType">Entry Type</label>
+                <select id="logType">
+                  <option value="extra_hours">Extra / Overtime Hours (+)</option>
+                  <option value="extra_shift">Extra Full Shift (+12.3h)</option>
+                  <option value="leave_used">Annual Leave Used (hrs)</option>
+                  <option value="missed_shift">Missed / Unpaid Shift (-12.3h)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="logHours">Hours</label>
+                <input type="number" id="logHours" step="0.1" min="0.1" placeholder="e.g. 4.5" required />
+              </div>
+              <div class="form-group">
+                <label for="logNote">Note (Optional)</label>
+                <input type="text" id="logNote" placeholder="e.g. Stayed back for CIP" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Add Entry & Update Finish Date</button>
+          </form>
+        </div>
+
+        <!-- Upcoming Roster Preview -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Upcoming 4-On / 4-Off Cycle</h2>
+          </div>
+          <div id="upcomingCycleList" class="cycle-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: EDIT HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Shift & Edit History</h2>
+            <span class="badge" id="historyCountBadge">0 entries</span>
+          </div>
+          <p class="helper-text">
+            Every auto-credited dayshift, manual overtime entry, leave adjustment, or direct balance edit is logged here. Tap <strong>Edit</strong> or <strong>Delete</strong> on any row to fix mistakes.
+          </p>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS & BACKUP -->
+      <section id="tab-settings" class="tab-panel">
+        <!-- Direct Balance Editor -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Edit Balances & Roster Settings</h2>
+          </div>
+          <p class="helper-text">
+            Directly adjust your remaining hours, annual leave, or roster anchor date. Any change is recorded in your Edit History.
+          </p>
+          <form id="settingsForm" class="settings-form">
+            <div class="form-group">
+              <label for="setRemainingHours">Remaining Hours</label>
+              <input type="number" id="setRemainingHours" step="0.01" required />
+            </div>
+            <div class="form-group">
+              <label for="setAnnualLeave">Annual Leave Balance (Hours)</label>
+              <input type="number" id="setAnnualLeave" step="0.01" required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="setTotalTarget">Annualised Target Hours</label>
+                <input type="number" id="setTotalTarget" step="0.1" required />
+              </div>
+              <div class="form-group">
+                <label for="setShiftLength">Standard Shift Length (hrs)</label>
+                <input type="number" id="setShiftLength" step="0.1" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="setAnchorDate">Last Completed 4th Dayshift (Anchor Date)</label>
+              <input type="date" id="setAnchorDate" required />
+              <small class="field-hint">Default: 2026-12-06 (Sunday). Your next 4-on block starts 5 days after this date (2026-12-11).</small>
+            </div>
+            <div class="form-group">
+              <label for="setEditReason">Reason for Balance Edit (for History Log)</label>
+              <input type="text" id="setEditReason" placeholder="e.g. Payslip reconciliation" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Save & Recalculate</button>
+          </form>
+        </div>
+
+        <!-- External Data File Backup / Sync -->
+        <div class="card">
+          <div class="card-header">
+            <h2>External Save File (Data Persistence)</h2>
+          </div>
+          <p class="helper-text">
+            Your data is saved automatically in browser storage AND can be linked to an external JSON save file on your S26 Ultra so app updates never reset your numbers.
+          </p>
+          <div class="backup-actions">
+            <button type="button" id="btnLinkSaveFile" class="btn btn-secondary btn-block">
+              Link Auto-Save File on Device (Android/Chrome)
+            </button>
+            <div id="linkedFileStatus" class="linked-status">No external file linked yet</div>
+            <div class="btn-row">
+              <button type="button" id="btnExportJson" class="btn btn-outline">Export Save File (.json)</button>
+              <label for="inputImportJson" class="btn btn-outline file-label">Import Save File (.json)</label>
+              <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="tab-dashboard">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-history">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 8v4l3 3"></path>
+          <circle cx="12" cy="12" r="9"></circle>
+        </svg>
+        <span>Edit History</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Balances & File</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Edit History Modal -->
+  <div id="editModal" class="modal hidden">
+    <div class="modal-backdrop" id="closeModalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Edit History Entry</h3>
+        <button type="button" class="icon-close" id="btnCloseModal">&times;</button>
+      </div>
+      <form id="editEntryForm">
+        <input type="hidden" id="editEntryId" />
+        <div class="form-group">
+          <label for="editEntryDate">Date</label>
+          <input type="date" id="editEntryDate" required />
+        </div>
+        <div class="form-group">
+          <label for="editEntryType">Type</label>
+          <select id="editEntryType">
+            <option value="auto_shift">Auto Roster Shift</option>
+            <option value="extra_hours">Extra / Overtime Hours</option>
+            <option value="extra_shift">Extra Full Shift</option>
+            <option value="leave_used">Annual Leave Used</option>
+            <option value="missed_shift">Missed / Unpaid Shift</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editEntryHours">Hours Credited to Season</label>
+          <input type="number" id="editEntryHours" step="0.01" required />
+          <small class="field-hint">Positive reduces remaining hours; negative adds back remaining hours.</small>
+        </div>
+        <div class="form-group">
+          <label for="editEntryLeaveDelta">Annual Leave Hours Used</label>
+          <input type="number" id="editEntryLeaveDelta" step="0.01" required />
+        </div>
+        <div class="form-group">
+          <label for="editEntryNote">Note</label>
+          <input type="text" id="editEntryNote" required />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-outline" id="btnCancelEdit">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
