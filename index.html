@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Fonterra Shift & Finish Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #263349;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(180deg, #162238 0%, #0f172a 100%);
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-row { display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+    .badge {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Hero Card */
+    .hero {
+      background: linear-gradient(135deg, #1e293b 0%, #17253b 100%);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .hero-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; }
+    .hero-date { font-size: 1.75rem; font-weight: 800; margin: 4px 0; color: #fff; }
+    .hero-sub { font-size: 0.86rem; color: var(--muted); }
+    .hero-alt {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .hero-alt strong { color: var(--text); }
+
+    /* Grid Stats */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s;
+    }
+    .stat-card:active { transform: scale(0.98); }
+    .stat-title { font-size: 0.75rem; color: var(--muted); display: flex; justify-content: space-between; }
+    .stat-val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Progress Bar */
+    .progress-track {
+      height: 18px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+      margin: 10px 0;
+    }
+    .prog-done { background: var(--green); height: 100%; transition: width 0.3s; }
+    .prog-leave { background: var(--purple); height: 100%; transition: width 0.3s; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+
+    /* Buttons & Inputs */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      flex: 1;
+    }
+    button.secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
+    button.green { background: var(--green); color: #052e16; }
+    button.danger { background: rgba(239, 68, 68, 0.15); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.4); }
+    button.sm { padding: 6px 10px; font-size: 0.76rem; flex: 0 0 auto; }
+
+    input, select {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+    label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+
+    /* Calendar */
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-dow { font-size: 0.72rem; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      background: #131c2e;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      position: relative;
+    }
+    .cal-day.empty { background: transparent; }
+    .cal-day.today { border-color: #fff; font-weight: 800; }
+    .cal-day.shift-d { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    .cal-day.shift-n { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); }
+    .cal-day.shift-al { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.4); }
+    .cal-day.finish-day { background: var(--green); color: #052e16; font-weight: 900; box-shadow: 0 0 12px rgba(16, 185, 129, 0.6); }
+    .cal-tag { font-size: 0.6rem; font-weight: 800; line-height: 1; margin-top: 2px; }
+
+    /* History List */
+    .hist-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .hist-item:last-child { border-bottom: none; }
+    .hist-meta { font-size: 0.75rem; color: var(--muted); }
+
+    /* Bottom Nav */
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #162238;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px 12px;
+      z-index: 30;
+    }
+    nav button {
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.72rem;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      border-radius: 8px;
+    }
+    nav button.active { color: var(--accent); }
+    nav svg { width: 20px; height: 20px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 420px;
+    }
+    canvas { width: 100%; height: 170px; display: block; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <h1>Fonterra Season Tracker</h1>
+    <span class="badge" id="nextShiftBadge">Loading...</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- TAB 1: DASHBOARD -->
+  <div id="tab-dash" class="tab-content active">
+    <div class="hero">
+      <div class="hero-label">Estimated Season Finish (With Annual Leave)</div>
+      <div class="hero-date" id="finishWithLeave">--</div>
+      <div class="hero-sub" id="shiftsLeftLeaveSub">-- shifts remaining before leave</div>
+      <div class="hero-alt">
+        <span>Without Annual Leave:</span>
+        <strong id="finishNoLeave">--</strong>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="stat-card" onclick="openBalanceModal()">
+        <div class="stat-title"><span>Remaining Hrs</span><span>✎</span></div>
+        <div class="stat-val" style="color: var(--accent);" id="statRemaining">1,406.10</div>
+        <div class="stat-sub" id="statRemainingShifts">114.3 shifts</div>
+      </div>
+      <div class="stat-card" onclick="openBalanceModal()">
+        <div class="stat-title"><span>Annual Leave</span><span>✎</span></div>
+        <div class="stat-val" style="color: var(--purple);" id="statLeave">319.00</div>
+        <div class="stat-sub" id="statLeaveShifts">25.9 shifts</div>
+      </div>
+      <div class="stat-card" onclick="openBalanceModal()">
+        <div class="stat-title"><span>Completed Hrs</span><span>✎</span></div>
+        <div class="stat-val" style="color: var(--green);" id="statCompleted">918.90</div>
+        <div class="stat-sub" id="statTargetPct">39.5% of 2,325</div>
+      </div>
+      <div class="stat-card" onclick="openBalanceModal()">
+        <div class="stat-title"><span>Net Work Left</span><span>✎</span></div>
+        <div class="stat-val" style="color: var(--amber);" id="statNetWork">1,087.10</div>
+        <div class="stat-sub" id="statNetShifts">88.4 shifts</div>
+      </div>
+    </div>
+
+    <!-- Quick Log Extra Hours -->
+    <div class="card">
+      <div class="card-title">Log Extra Hours / Adjustment</div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <div>
+          <label>Hours (+ worked / - add back)</label>
+          <input type="number" step="0.1" id="extraHoursInput" placeholder="e.g. 6.0 or 12.3" />
+        </div>
+        <div>
+          <label>Date</label>
+          <input type="date" id="extraDateInput" />
+        </div>
+      </div>
+      <label>Note (Optional)</label>
+      <input type="text" id="extraNoteInput" placeholder="e.g. Overtime / Cover shift" />
+      <div class="btn-row">
+        <button class="green" onclick="logExtraHours()">+ Deduct Extra Worked Hrs</button>
+        <button class="secondary" onclick="openBalanceModal()">Edit Balances</button>
+      </div>
+    </div>
+
+    <!-- Graph Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>Season Hour Completion</span>
+        <span style="font-size:0.78rem; color:var(--muted);" id="targetLabel">Target: 2,325 hrs</span>
+      </div>
+      <div class="progress-track">
+        <div class="prog-done" id="barDone" style="width: 39.5%;"></div>
+        <div class="prog-leave" id="barLeave" style="width: 13.7%;"></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--green);"></i>Completed (<span id="legDone">918.9</span>)</span>
+        <span><i class="dot" style="background:var(--purple);"></i>Annual Leave (<span id="legLeave">319.0</span>)</span>
+        <span><i class="dot" style="background:var(--accent);"></i>Net Work Left (<span id="legLeft">1087.1</span>)</span>
+      </div>
+      <canvas id="burndownChart" width="540" height="190"></canvas>
+    </div>
+  </div>
+
+  <!-- TAB 2: ROSTER CALENDAR -->
+  <div id="tab-cal" class="tab-content">
+    <div class="card">
+      <div class="cal-header">
+        <button class="secondary sm" onclick="changeMonth(-1)">◀ Prev</button>
+        <strong id="calMonthLabel">December 2026</strong>
+        <button class="secondary sm" onclick="changeMonth(1)">Next ▶</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="legend" style="margin-top:12px;">
+        <span><i class="dot" style="background:#f59e0b;"></i>D = Day (6am–6pm)</span>
+        <span><i class="dot" style="background:#38bdf8;"></i>N = Night (6pm–6am)</span>
+        <span><i class="dot" style="background:#a855f7;"></i>AL = Annual Leave</span>
+        <span><i class="dot" style="background:#10b981;"></i>Finish Shift</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Roster Anchor Settings</div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+        Your 8-day cycle runs: <strong>Day 1, Day 2, Night 1, Night 2, Off 1–4</strong>. Auto-deduction runs right before each 6:00 AM Day Shift and 6:00 PM Night Shift.
+      </p>
+      <label>Cycle Day 1 Anchor Date (First Day Shift of a block)</label>
+      <input type="date" id="anchorDateInput" onchange="updateAnchorDate()" />
+      <label>Auto-Deduct Shifts Starting After</label>
+      <input type="datetime-local" id="autoStartInput" onchange="updateAutoStart()" />
+    </div>
+  </div>
+
+  <!-- TAB 3: EDIT HISTORY -->
+  <div id="tab-hist" class="tab-content">
+    <div class="card">
+      <div class="card-title">
+        <span>Shift & Hour History</span>
+        <button class="secondary sm" onclick="openAddHistoryModal()">+ Add Entry</button>
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+        Every automatic pre-shift deduction and manual entry appears here. Edit or delete any entry to automatically recalculate your hours and finish dates.
+      </p>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: BACKUP & S26 ULTRA APP SETUP -->
+  <div id="tab-app" class="tab-content">
+    <div class="card">
+      <div class="card-title">External Data File (Update-Safe)</div>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">
+        Save your tracker state to a separate <code>.json</code> file on your S26 Ultra. Whenever you push updates to GitHub, simply load your file to restore your exact balances and history.
+      </p>
+      <div class="btn-row">
+        <button class="green" onclick="exportDataFile()">⬇ Save Data File (.json)</button>
+        <button class="secondary" onclick="document.getElementById('importFile').click()">⬆ Load Data File</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importDataFile(event)" />
+      </div>
+      <p id="lastBackupLabel" style="font-size:0.75rem; color:var(--muted); margin-top:8px;"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Install on Galaxy S26 Ultra (Chrome)</div>
+      <ol style="font-size:0.82rem; color:var(--muted); padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+        <li>Upload <code>index.html</code>, <code>manifest.json</code>, <code>sw.js</code>, <code>icon-192.png</code>, and <code>icon-512.png</code> to a GitHub repository.</li>
+        <li>In GitHub go to <strong>Settings → Pages</strong> and deploy from your <code>main</code> branch.</li>
+        <li>Open your GitHub Pages link in <strong>Chrome on your S26 Ultra</strong>.</li>
+        <li>Tap the <strong>⋮ Menu → Add to Home screen → Install</strong> to get the full-screen app with custom icon.</li>
+      </ol>
+      <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <button class="danger" onclick="resetDefaults()">Reset to Initial Dec 7 Baseline</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav>
+  <button class="active" onclick="switchTab('dash', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>Dashboard</span>
+  </button>
+  <button onclick="switchTab('cal', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>Roster</span>
+  </button>
+  <button onclick="switchTab('hist', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span>History</span>
+  </button>
+  <button onclick="switchTab('app', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <span>App & Backup</span>
+  </button>
+</nav>
+
+<!-- MODAL: EDIT BALANCES -->
+<div class="modal-backdrop" id="balanceModal">
+  <div class="modal">
+    <div class="card-title">Edit Hour Balances</div>
+    <label>Annualised Season Target (hrs)</label>
+    <input type="number" step="0.1" id="editTarget" />
+    <label>Completed Hours (hrs)</label>
+    <input type="number" step="0.01" id="editCompleted" />
+    <label>Remaining Hours Before Leave (hrs)</label>
+    <input type="number" step="0.01" id="editRemaining" />
+    <label>Annual Leave Balance (hrs)</label>
+    <input type="number" step="0.01" id="editLeave" />
+    <label>Standard Shift Length (hrs)</label>
+    <input type="number" step="0.1" id="editShiftLen" />
+    <div class="btn-row">
+      <button class="green" onclick="saveBalances()">Save Changes</button>
+      <button class="secondary" onclick="closeModals()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDIT / ADD HISTORY ENTRY -->
+<div class="modal-backdrop" id="histModal">
+  <div class="modal">
+    <div class="card-title" id="histModalTitle">Edit History Entry</div>
+    <input type="hidden" id="editHistId" />
+    <label>Date</label>
+    <input type="date" id="editHistDate" />
+    <label>Type</label>
+    <select id="editHistType">
+      <option value="Auto Day Shift">Auto Day Shift (6am)</option>
+      <option value="Auto Night Shift">Auto Night Shift (6pm)</option>
+      <option value="Extra Hours">Extra Hours Worked</option>
+      <option value="Adjustment">Manual Adjustment</option>
+    </select>
+    <label>Hours Deducted from Remaining (use negative to add back)</label>
+    <input type="number" step="0.01" id="editHistHours" />
+    <label>Note</label>
+    <input type="text" id="editHistNote" />
+    <div class="btn-row">
+      <button class="green" onclick="saveHistoryEntry()">Save Entry</button>
+      <button class="secondary" onclick="closeModals()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'fonterra_tracker_state_v1';
+
+  // Default baseline anchored to Monday Dec 7, 2026 nightshift (last nightshift of current 4-on block)
+  // Cycle: Dec 4 (D1), Dec 5 (D2), Dec 6 (N1), Dec 7 (N2), Dec 8-11 (Off), Dec 12 (D1)...
+  // After tonight's Dec 7 nightshift finishes (Dec 8 6am), remaining = 1406.10, completed = 918.90, leave = 319.00.
+  const DEFAULT_STATE = {
+    targetHours: 2325.0,
+    baseCompleted: 918.90,
+    baseRemaining: 1406.10,
+    annualLeave: 319.00,
+    shiftLength: 12.3,
+    anchorDate: '2026-12-04', // Day 1 of the Dec 4-7 block
+    autoStartISO: '2026-12-08T06:00', // Start auto-deducting on next block (Dec 12 06:00)
+    lastBackup: null,
+    history: [
+      {
+        id: 'init-1',
+        date: '2026-12-07',
+        type: 'Baseline Snapshot',
+        hours: 0,
+        note: 'Post-Dec 7 nightshift baseline (918.90 done / 1406.10 left)',
+        autoKey: 'baseline'
+      }
+    ]
+  };
+
+  let state = loadState();
+  let calViewDate = new Date(2026, 11, 1); // Dec 2026
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // Parse YYYY-MM-DD in local time cleanly
+  function parseLocalDate(str) {
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d, 0, 0, 0, 0);
+  }
+
+  function formatDateISO(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatNiceDate(d) {
+    return d.toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  // 0=Day1, 1=Day2, 2=Night1, 3=Night2, 4..7=Off
+  function getCycleIndex(dateObj) {
+    const anchor = parseLocalDate(state.anchorDate);
+    const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    const diffDays = Math.round((target - anchor) / 86400000);
+    return ((diffDays % 8) + 8) % 8;
+  }
+
+  // Automatically deduct 12.3 hrs right before each Day (06:00) and Night (18:00) shift
+  function processAutoShifts() {
+    const now = new Date();
+    const startBoundary = new Date(state.autoStartISO);
+    if (isNaN(startBoundary.getTime()) || now < startBoundary) return;
+
+    const existingAutoKeys = new Set(state.history.map(h => h.autoKey).filter(Boolean));
+    let added = false;
+
+    // Iterate day by day from startBoundary date up to today
+    let cursor = new Date(startBoundary.getFullYear(), startBoundary.getMonth(), startBoundary.getDate());
+    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
+
+    while (cursor <= todayEnd) {
+      const idx = getCycleIndex(cursor);
+      const iso = formatDateISO(cursor);
+
+      if (idx === 0 || idx === 1) {
+        const shiftStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 6, 0, 0);
+        const key = `${iso}-D`;
+        if (now >= shiftStart && shiftStart >= startBoundary && !existingAutoKeys.has(key)) {
+          state.history.unshift({
+            id: 'auto-' + key,
+            date: iso,
+            type: 'Auto Day Shift',
+            hours: state.shiftLength,
+            note: `Day Shift ${idx + 1} (6:00 AM auto-deduct)`,
+            autoKey: key
+          });
+          added = true;
+        }
+      } else if (idx === 2 || idx === 3) {
+        const shiftStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 18, 0, 0);
+        const key = `${iso}-N`;
+        if (now >= shiftStart && shiftStart >= startBoundary && !existingAutoKeys.has(key)) {
+          state.history.unshift({
+            id: 'auto-' + key,
+            date: iso,
+            type: 'Auto Night Shift',
+            hours: state.shiftLength,
+            note: `Night Shift ${idx - 1} (6:00 PM auto-deduct)`,
+            autoKey: key
+          });
+          added = true;
+        }
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    if (added) saveState();
+  }
+
+  function getTotals() {
+    const loggedHours = state.history.reduce((sum, item) => sum + (Number(item.hours) || 0), 0);
+    const remaining = Math.max(0, +(state.baseRemaining - loggedHours).toFixed(2));
+    const completed = +(state.baseCompleted + loggedHours).toFixed(2);
+    const netWorkLeft = Math.max(0, +(remaining - state.annualLeave).toFixed(2));
+    return { loggedHours, remaining, completed, netWorkLeft };
+  }
+
+  // Simulate future shifts starting after autoStartISO (or now if later)
+  function simulateRoster() {
+    const { remaining, netWorkLeft } = getTotals();
+    const now = new Date();
+    const boundary = new Date(state.autoStartISO);
+    const simStart = now > boundary ? now : boundary;
+
+    let cursor = new Date(simStart.getFullYear(), simStart.getMonth(), simStart.getDate());
+    let remNoLeave = remaining;
+    let remWithLeave = netWorkLeft;
+
+    let finishLeaveDate = null;
+    let finishNoLeaveDate = null;
+    let shiftsUntilLeaveFinish = 0;
+    let shiftsUntilNoLeaveFinish = 0;
+    let nextShiftInfo = null;
+
+    const dayMap = {}; // iso -> { type: 'D'|'N'|'AL', isFinishLeave: bool }
+
+    // Safety cap 800 days
+    for (let i = 0; i < 800; i++) {
+      const idx = getCycleIndex(cursor);
+      const iso = formatDateISO(cursor);
+      const isWorkDay = idx >= 0 && idx <= 3;
+
+      if (isWorkDay) {
+        const shiftHour = idx <= 1 ? 6 : 18;
+        const shiftTime = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), shiftHour, 0, 0);
+
+        // Only count shifts that haven't already been deducted
+        if (shiftTime > simStart) {
+          if (!nextShiftInfo) {
+            nextShiftInfo = {
+              label: idx <= 1 ? 'Day Shift' : 'Night Shift',
+              date: new Date(cursor)
+            };
+          }
+
+          if (remWithLeave > 0.01) {
+            remWithLeave -= state.shiftLength;
+            shiftsUntilLeaveFinish++;
+            dayMap[iso] = { type: idx <= 1 ? 'D' : 'N', isFinishLeave: remWithLeave <= 0.01 };
+            if (remWithLeave <= 0.01 && !finishLeaveDate) {
+              finishLeaveDate = new Date(cursor);
+            }
+          } else if (remNoLeave > 0.01) {
+            dayMap[iso] = { type: 'AL', isFinishLeave: false };
+          } else {
+            dayMap[iso] = { type: idx <= 1 ? 'D' : 'N', isFinishLeave: false };
+          }
+
+          if (remNoLeave > 0.01) {
+            remNoLeave -= state.shiftLength;
+            shiftsUntilNoLeaveFinish++;
+            if (remNoLeave <= 0.01 && !finishNoLeaveDate) {
+              finishNoLeaveDate = new Date(cursor);
+            }
+          }
+        } else {
+          dayMap[iso] = { type: idx <= 1 ? 'D' : 'N', isFinishLeave: false };
+        }
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+
+    return {
+      finishLeaveDate,
+      finishNoLeaveDate,
+      shiftsUntilLeaveFinish,
+      shiftsUntilNoLeaveFinish,
+      nextShiftInfo,
+      dayMap
+    };
+  }
+
+  function renderAll() {
+    processAutoShifts();
+    const { remaining, completed, netWorkLeft } = getTotals();
+    const sim = simulateRoster();
+
+    document.getElementById('finishWithLeave').textContent = sim.finishLeaveDate ? formatNiceDate(sim.finishLeaveDate) : 'Season Complete!';
+    document.getElementById('shiftsLeftLeaveSub').textContent = `${sim.shiftsUntilLeaveFinish} shifts (${netWorkLeft.toFixed(2)} hrs) left before annual leave`;
+    document.getElementById('finishNoLeave').textContent = sim.finishNoLeaveDate ? formatNiceDate(sim.finishNoLeaveDate) : 'Complete';
+
+    if (sim.nextShiftInfo) {
+      const shortD = sim.nextShiftInfo.date.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' });
+      document.getElementById('nextShiftBadge').textContent = `Next: ${sim.nextShiftInfo.label} (${shortD})`;
+    }
+
+    document.getElementById('statRemaining').textContent = remaining.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('statRemainingShifts').textContent = `${(remaining / state.shiftLength).toFixed(1)} shifts`;
+
+    document.getElementById('statLeave').textContent = state.annualLeave.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('statLeaveShifts').textContent = `${(state.annualLeave / state.shiftLength).toFixed(1)} shifts`;
+
+    document.getElementById('statCompleted').textContent = completed.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pct = Math.min(100, (completed / state.targetHours) * 100);
+    document.getElementById('statTargetPct').textContent = `${pct.toFixed(1)}% of ${state.targetHours.toLocaleString()}`;
+
+    document.getElementById('statNetWork').textContent = netWorkLeft.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('statNetShifts').textContent = `${(netWorkLeft / state.shiftLength).toFixed(1)} shifts`;
+
+    // Progress Bar
+    const donePct = Math.min(100, (completed / state.targetHours) * 100);
+    const leavePct = Math.min(100 - donePct, (state.annualLeave / state.targetHours) * 100);
+    document.getElementById('barDone').style.width = donePct + '%';
+    document.getElementById('barLeave').style.width = leavePct + '%';
+    document.getElementById('targetLabel').textContent = `Target: ${state.targetHours} hrs`;
+    document.getElementById('legDone').textContent = completed.toFixed(1);
+    document.getElementById('legLeave').textContent = state.annualLeave.toFixed(1);
+    document.getElementById('legLeft').textContent = netWorkLeft.toFixed(1);
+
+    // Inputs
+    document.getElementById('extraDateInput').value = formatDateISO(new Date());
+    document.getElementById('anchorDateInput').value = state.anchorDate;
+    document.getElementById('autoStartInput').value = state.autoStartISO;
+    document.getElementById('lastBackupLabel').textContent = state.lastBackup ? `Last saved: ${state.lastBackup}` : 'Not backed up to file yet.';
+
+    drawChart(completed, state.annualLeave, netWorkLeft);
+    renderCalendar(sim.dayMap);
+    renderHistory();
+  }
+
+  function drawChart(completed, leave, netLeft) {
+    const canvas = document.getElementById('burndownChart');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const total = state.targetHours;
+    const padL = 44, padR = 16, padT = 18, padB = 28;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    // Grid lines
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    [0, 0.5, 1].forEach(frac => {
+      const y = padT + plotH * (1 - frac);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+      ctx.fillText(Math.round(total * frac), 4, y + 4);
+    });
+
+    // Burn-down curve from Start -> Now -> Leave Start -> Finish
+    const xStart = padL;
+    const xNow = padL + plotW * Math.min(1, completed / total);
+    const xLeaveStart = padL + plotW * Math.min(1, (completed + netLeft) / total);
+    const xEnd = w - padR;
+
+    const yStart = padT;
+    const yNow = padT + plotH * (1 - (netLeft + leave) / total);
+    const yLeaveStart = padT + plotH * (1 - leave / total);
+    const yEnd = padT + plotH;
+
+    // Completed segment (Green)
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(xStart, yStart);
+    ctx.lineTo(xNow, yNow);
+    ctx.stroke();
+
+    // Remaining work segment (Sky Blue dashed)
+    ctx.strokeStyle = '#38bdf8';
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xNow, yNow);
+    ctx.lineTo(xLeaveStart, yLeaveStart);
+    ctx.stroke();
+
+    // Annual Leave segment (Purple)
+    ctx.strokeStyle = '#a855f7';
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(xLeaveStart, yLeaveStart);
+    ctx.lineTo(xEnd, yEnd);
+    ctx.stroke();
+
+    // Current point marker
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(xNow, yNow, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('Season Start', padL, h - 8);
+    ctx.fillText('Now', Math.max(padL + 40, xNow - 12), h - 8);
+    ctx.fillText('Finish', w - 42, h - 8);
+  }
+
+  function renderCalendar(dayMap) {
+    const year = calViewDate.getFullYear();
+    const month = calViewDate.getMonth();
+    document.getElementById('calMonthLabel').textContent = calViewDate.toLocaleDateString('en-NZ', { month: 'long', year: 'numeric' });
+
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+    ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'cal-dow';
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    const firstDay = new Date(year, month, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const todayISO = formatDateISO(new Date());
+
+    for (let i = 0; i < startOffset; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'cal-day empty';
+      grid.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(year, month, d);
+      const iso = formatDateISO(dt);
+      const idx = getCycleIndex(dt);
+      const cell = document.createElement('div');
+      cell.className = 'cal-day';
+      if (iso === todayISO) cell.classList.add('today');
+
+      const mapped = dayMap[iso];
+      let tag = '';
+      if (mapped) {
+        if (mapped.isFinishLeave) {
+          cell.classList.add('finish-day');
+          tag = 'END';
+        } else if (mapped.type === 'AL') {
+          cell.classList.add('shift-al');
+          tag = 'AL';
+        } else if (mapped.type === 'D') {
+          cell.classList.add('shift-d');
+          tag = 'D';
+        } else if (mapped.type === 'N') {
+          cell.classList.add('shift-n');
+          tag = 'N';
+        }
+      } else {
+        if (idx === 0 || idx === 1) { cell.classList.add('shift-d'); tag = 'D'; }
+        if (idx === 2 || idx === 3) { cell.classList.add('shift-n'); tag = 'N'; }
+      }
+
+      cell.innerHTML = `<span>${d}</span>${tag ? `<span class="cal-tag">${tag}</span>` : ''}`;
+      grid.appendChild(cell);
+    }
+  }
+
+  function changeMonth(delta) {
+    calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + delta, 1);
+    renderAll();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    if (!state.history.length) {
+      list.innerHTML = '<p style="color:var(--muted); font-size:0.85rem;">No entries logged yet.</p>';
+      return;
+    }
+    list.innerHTML = state.history.map(item => `
+      <div class="hist-item">
+        <div>
+          <div style="font-weight:700; font-size:0.88rem;">
+            ${item.type} 
+            <span style="color:${item.hours >= 0 ? 'var(--green)' : 'var(--amber)'};">
+              (${item.hours >= 0 ? '-' : '+'}${Math.abs(item.hours).toFixed(2)} hrs)
+            </span>
+          </div>
+          <div class="hist-meta">${item.date} • ${item.note || 'No note'}</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="secondary sm" onclick="openEditHistory('${item.id}')">Edit</button>
+          <button class="danger sm" onclick="deleteHistory('${item.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function logExtraHours() {
+    const hrs = parseFloat(document.getElementById('extraHoursInput').value);
+    const dt = document.getElementById('extraDateInput').value || formatDateISO(new Date());
+    const note = document.getElementById('extraNoteInput').value.trim();
+    if (isNaN(hrs) || hrs === 0) return alert('Enter valid hours.');
+
+    state.history.unshift({
+      id: 'ext-' + Date.now(),
+      date: dt,
+      type: 'Extra Hours',
+      hours: hrs,
+      note: note || 'Extra hours logged'
+    });
+    document.getElementById('extraHoursInput').value = '';
+    document.getElementById('extraNoteInput').value = '';
+    saveState();
+    renderAll();
+  }
+
+  function openBalanceModal() {
+    const { remaining, completed } = getTotals();
+    document.getElementById('editTarget').value = state.targetHours;
+    document.getElementById('editCompleted').value = completed.toFixed(2);
+    document.getElementById('editRemaining').value = remaining.toFixed(2);
+    document.getElementById('editLeave').value = state.annualLeave.toFixed(2);
+    document.getElementById('editShiftLen').value = state.shiftLength;
+    document.getElementById('balanceModal').classList.add('open');
+  }
+
+  function saveBalances() {
+    const newTarget = parseFloat(document.getElementById('editTarget').value);
+    const newCompleted = parseFloat(document.getElementById('editCompleted').value);
+    const newRemaining = parseFloat(document.getElementById('editRemaining').value);
+    const newLeave = parseFloat(document.getElementById('editLeave').value);
+    const newShift = parseFloat(document.getElementById('editShiftLen').value);
+
+    const logged = state.history.reduce((s, i) => s + (Number(i.hours) || 0), 0);
+    if (!isNaN(newTarget)) state.targetHours = newTarget;
+    if (!isNaN(newCompleted)) state.baseCompleted = +(newCompleted - logged).toFixed(2);
+    if (!isNaN(newRemaining)) state.baseRemaining = +(newRemaining + logged).toFixed(2);
+    if (!isNaN(newLeave)) state.annualLeave = newLeave;
+    if (!isNaN(newShift) && newShift > 0) state.shiftLength = newShift;
+
+    saveState();
+    closeModals();
+    renderAll();
+  }
+
+  function openEditHistory(id) {
+    const item = state.history.find(h => h.id === id);
+    if (!item) return;
+    document.getElementById('histModalTitle').textContent = 'Edit History Entry';
+    document.getElementById('editHistId').value = item.id;
+    document.getElementById('editHistDate').value = item.date;
+    document.getElementById('editHistType').value = item.type;
+    document.getElementById('editHistHours').value = item.hours;
+    document.getElementById('editHistNote').value = item.note || '';
+    document.getElementById('histModal').classList.add('open');
+  }
+
+  function openAddHistoryModal() {
+    document.getElementById('histModalTitle').textContent = 'Add History Entry';
+    document.getElementById('editHistId').value = '';
+    document.getElementById('editHistDate').value = formatDateISO(new Date());
+    document.getElementById('editHistType').value = 'Extra Hours';
+    document.getElementById('editHistHours').value = 12.3;
+    document.getElementById('editHistNote').value = '';
+    document.getElementById('histModal').classList.add('open');
+  }
+
+  function saveHistoryEntry() {
+    const id = document.getElementById('editHistId').value;
+    const date = document.getElementById('editHistDate').value;
+    const type = document.getElementById('editHistType').value;
+    const hours = parseFloat(document.getElementById('editHistHours').value) || 0;
+    const note = document.getElementById('editHistNote').value.trim();
+
+    if (id) {
+      const idx = state.history.findIndex(h => h.id === id);
+      if (idx > -1) {
+        state.history[idx] = { ...state.history[idx], date, type, hours, note };
+      }
+    } else {
+      state.history.unshift({
+        id: 'man-' + Date.now(),
+        date,
+        type,
+        hours,
+        note
+      });
+    }
+    saveState();
+    closeModals();
+    renderAll();
+  }
+
+  function deleteHistory(id) {
+    if (!confirm('Delete this history entry and recalculate hours?')) return;
+    state.history = state.history.filter(h => h.id !== id);
+    saveState();
+    renderAll();
+  }
+
+  function closeModals() {
+    document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+  }
+
+  function updateAnchorDate() {
+    const val = document.getElementById('anchorDateInput').value;
+    if (val) {
+      state.anchorDate = val;
+      saveState();
+      renderAll();
+    }
+  }
+
+  function updateAutoStart() {
+    const val = document.getElementById('autoStartInput').value;
+    if (val) {
+      state.autoStartISO = val;
+      saveState();
+      renderAll();
+    }
+  }
+
+  function exportDataFile() {
+    state.lastBackup = new Date().toLocaleString('en-NZ');
+    saveState();
+    renderAll();
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fonterra-shift-backup-${formatDateISO(new Date())}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importDataFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        state = { ...DEFAULT_STATE, ...parsed };
+        saveState();
+        renderAll();
+        alert('Backup file loaded successfully!');
+      } catch (err) {
+        alert('Invalid backup JSON file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function resetDefaults() {
+    if (!confirm('Reset all balances and history back to Dec 7 baseline?')) return;
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    saveState();
+    renderAll();
+  }
+
+  function switchTab(tabName, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tabName === 'dash') renderAll();
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
